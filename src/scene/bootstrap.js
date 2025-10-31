@@ -22,6 +22,8 @@ import { createStarfieldTexture } from './backgroundTexture.js';
 
 const EARTH_TEXTURE_PATH =
     '/assets/textures/world.topo.bathy.200412.3x5400x2700.jpg';
+const EARTH_HEIGHTMAP_PATH =
+    '/assets/textures/gebco_08_rev_elev_21600x10800.png';
 
 /**
  * Initialize the core Three.js rendering stack.
@@ -58,12 +60,33 @@ export async function bootstrapScene({ canvas, onReady }) {
     scene.add(ambient);
 
     const loader = new TextureLoader();
-    const earthTexture = await loader.loadAsync(EARTH_TEXTURE_PATH);
+
+    // Load both color texture and heightmap in parallel
+    const [earthTexture, heightMap] = await Promise.all([
+        loader.loadAsync(EARTH_TEXTURE_PATH),
+        loader.loadAsync(EARTH_HEIGHTMAP_PATH)
+    ]);
+
     earthTexture.colorSpace = SRGBColorSpace;
 
+    // Create globe with displacement mapping for realistic topography/bathymetry
+    // NOTE: increase `displacementScale` and `bumpScale` here to make relief more visible.
+    // If this is still too subtle, increase `segments` or `displacementScale` further.
+    const DISPLACEMENT_SCALE = 1.2; // bigger -> more pronounced mountains/depths
+    const BUMP_SCALE = 0.06; // subtle fine detail
+    const SEGMENTS = 384; // keep reasonable but higher for smoother displacement
+
     const globe = new Mesh(
-        new SphereGeometry(18, 128, 128),
-        new MeshStandardMaterial({ map: earthTexture })
+        new SphereGeometry(18, SEGMENTS, SEGMENTS),
+        new MeshStandardMaterial({
+            map: earthTexture,
+            displacementMap: heightMap,
+            displacementScale: DISPLACEMENT_SCALE,
+            bumpMap: heightMap,
+            bumpScale: BUMP_SCALE,
+            roughness: 1.0, // less shiny overall so relief shading reads better
+            metalness: 0.0,
+        })
     );
     scene.add(globe);
 
@@ -76,8 +99,8 @@ export async function bootstrapScene({ canvas, onReady }) {
         mesh: aircraft,
         scene,
         radius: 18.5,
-        speed: 2.5,           // Base/default speed
-        minSpeed: 1.5,        // Minimum speed when decelerating
+        speed: 2.0,           // Base/default speed
+        minSpeed: 1.0,        // Minimum speed when decelerating
         maxSpeed: 4.5,        // Maximum speed when accelerating
         acceleration: 2.5,    // How fast it speeds up (units/sec²)
         deceleration: 3.0,    // How fast it slows down (units/sec²)
@@ -129,6 +152,7 @@ export async function bootstrapScene({ canvas, onReady }) {
             globe.geometry.dispose();
             globe.material.dispose();
             earthTexture.dispose();
+            heightMap.dispose();
             starfieldTexture.dispose();
         },
     };
