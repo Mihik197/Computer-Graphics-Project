@@ -23,7 +23,7 @@ import { createStarfieldTexture } from './backgroundTexture.js';
 const EARTH_TEXTURE_PATH =
     '/assets/textures/world.topo.bathy.200412.3x5400x2700.jpg';
 const EARTH_HEIGHTMAP_PATH =
-    '/assets/textures/gebco_08_rev_elev_21600x10800.png';
+    '/assets/textures/geoadv/height-topo-16x8.png'; // NASA heightmap edited by SebLague
 
 /**
  * Initialize the core Three.js rendering stack.
@@ -70,11 +70,10 @@ export async function bootstrapScene({ canvas, onReady }) {
     earthTexture.colorSpace = SRGBColorSpace;
 
     // Create globe with displacement mapping for realistic topography/bathymetry
-    // NOTE: increase `displacementScale` and `bumpScale` here to make relief more visible.
-    // If this is still too subtle, increase `segments` or `displacementScale` further.
-    const DISPLACEMENT_SCALE = 1.2; // bigger -> more pronounced mountains/depths
-    const BUMP_SCALE = 0.06; // subtle fine detail
-    const SEGMENTS = 384; // keep reasonable but higher for smoother displacement
+    // Using SebLague's edited NASA heightmap (16384x8192) for game-optimized terrain
+    const DISPLACEMENT_SCALE = 0.4; // bigger -> more pronounced mountains/depths
+    const BUMP_SCALE = 0.15; // subtle fine detail
+    const SEGMENTS = 512; // keep reasonable but higher for smoother displacement
 
     const globe = new Mesh(
         new SphereGeometry(18, SEGMENTS, SEGMENTS),
