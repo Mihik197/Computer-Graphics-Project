@@ -2,6 +2,7 @@ import {
     AmbientLight,
     Color,
     DirectionalLight,
+    HemisphereLight,
     Mesh,
     MeshStandardMaterial,
     PerspectiveCamera,
@@ -46,11 +47,14 @@ export async function bootstrapScene({ canvas, onReady }) {
     controls.minDistance = 1.5;
     controls.maxDistance = 6;
 
-    const sunLight = new DirectionalLight(0xffffff, 1.25);
+    const sunLight = new DirectionalLight(0xffffff, 1.35);
     sunLight.position.set(5, 3, 1);
     scene.add(sunLight);
 
-    const ambient = new AmbientLight(0x404040, 0.6);
+    const hemisphere = new HemisphereLight(0x88aaff, 0x101320, 0.45);
+    scene.add(hemisphere);
+
+    const ambient = new AmbientLight(0x1a2233, 0.35);
     scene.add(ambient);
 
     const loader = new TextureLoader();
