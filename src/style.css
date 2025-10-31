@@ -1,0 +1,70 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #05070d;
+  color: #e6edf7;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #121826, #05070d 65%);
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.status-overlay {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.25rem;
+  padding: 0.65rem 1.1rem;
+  border-radius: 999px;
+  background: rgba(5, 7, 13, 0.8);
+  color: rgba(230, 237, 247, 0.9);
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  transform: translateY(-10px);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+  pointer-events: none;
+}
+
+.status-overlay--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.status-overlay--hidden {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.status-overlay--success {
+  border-color: rgba(0, 190, 165, 0.35);
+  color: rgba(204, 255, 246, 0.95);
+}
+
+.status-overlay--error {
+  border-color: rgba(255, 71, 87, 0.45);
+  color: rgba(255, 186, 191, 0.95);
+}
