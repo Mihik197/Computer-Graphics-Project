@@ -33,7 +33,11 @@ export class Trail {
             if (this._points.length > this._maxPoints) {
                 this._points.shift();
             }
+            // Dispose old geometry and create new one to avoid buffer size warnings
+            this._geometry.dispose();
+            this._geometry = new BufferGeometry();
             this._geometry.setFromPoints(this._points);
+            this._line.geometry = this._geometry;
         }
     }
 

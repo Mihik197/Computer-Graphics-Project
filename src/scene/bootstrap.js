@@ -19,6 +19,7 @@ import { TurnInput } from '../input/turnInput.js';
 import { loadAircraft } from '../player/loadAircraft.js';
 import { PlayerController } from '../player/playerController.js';
 import { createStarfieldTexture } from './backgroundTexture.js';
+import { GameplayLoop } from '../gameplay/gameplayLoop.js';
 
 const EARTH_TEXTURE_PATH =
     '/assets/textures/geoadv/earth-color-seblague.jpg'; // Higher-res Earth texture from SebLague
@@ -149,13 +150,19 @@ export async function bootstrapScene({ canvas, onReady }) {
         mesh: aircraft,
         scene,
         radius: 18.5,
-        speed: 2.0,           // Base/default speed
+        speed: 1.5,           // Base/default speed
         minSpeed: 1.0,        // Minimum speed when decelerating
         maxSpeed: 4.5,        // Maximum speed when accelerating
         acceleration: 2.5,    // How fast it speeds up (units/sec²)
         deceleration: 3.0,    // How fast it slows down (units/sec²)
         turnSpeed: Math.PI / 3,
         trail,
+    });
+
+    const gameplay = new GameplayLoop({
+        player,
+        input: playerInput,
+        scene,
     });
 
     const followCamera = new FollowCamera(camera, {
@@ -185,6 +192,7 @@ export async function bootstrapScene({ canvas, onReady }) {
         animationFrameId = requestAnimationFrame(render);
         player.update(delta, playerInput);
         followCamera.update(delta);
+        gameplay.update(delta);
 
         const cityLightsUniforms = globe.material.userData?.cityLightsUniforms;
         if (cityLightsUniforms) {
@@ -206,6 +214,7 @@ export async function bootstrapScene({ canvas, onReady }) {
             window.removeEventListener('resize', handleResize);
             playerInput.dispose();
             player.dispose();
+            gameplay.dispose();
             renderer.dispose();
             globe.geometry.dispose();
             globe.material.dispose();
