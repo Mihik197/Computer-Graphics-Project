@@ -23,7 +23,7 @@ let disposer;
 bootstrapScene({
   canvas,
   onReady: () => {
-    status.textContent = 'Scene ready';
+    status.textContent = 'Scene ready — controls: A/D or ← →';
     status.classList.add('status-overlay--success');
     window.setTimeout(() => {
       status.classList.add('status-overlay--hidden');

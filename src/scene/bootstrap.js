@@ -1,6 +1,5 @@
 import {
     AmbientLight,
-    Color,
     DirectionalLight,
     HemisphereLight,
     Mesh,
@@ -12,8 +11,14 @@ import {
     TextureLoader,
     WebGLRenderer,
     ACESFilmicToneMapping,
+    Clock,
 } from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { FollowCamera } from '../camera/followCamera.js';
+import { Trail } from '../effects/trail.js';
+import { TurnInput } from '../input/turnInput.js';
+import { loadAircraft } from '../player/loadAircraft.js';
+import { PlayerController } from '../player/playerController.js';
+import { createStarfieldTexture } from './backgroundTexture.js';
 
 const EARTH_TEXTURE_PATH =
     '/assets/textures/world.topo.bathy.200412.3x5400x2700.jpg';
@@ -36,19 +41,14 @@ export async function bootstrapScene({ canvas, onReady }) {
     renderer.outputColorSpace = SRGBColorSpace;
 
     const scene = new Scene();
-    scene.background = new Color('#05070d');
+    const starfieldTexture = createStarfieldTexture();
+    scene.background = starfieldTexture;
 
-    const camera = new PerspectiveCamera(60, 1, 0.1, 1000);
+    const camera = new PerspectiveCamera(40, 1, 0.1, 2000);
     camera.position.set(0, 1.6, 3.8);
 
-    const controls = new OrbitControls(camera, canvas);
-    controls.enableDamping = true;
-    controls.enablePan = false;
-    controls.minDistance = 1.5;
-    controls.maxDistance = 6;
-
     const sunLight = new DirectionalLight(0xffffff, 1.35);
-    sunLight.position.set(5, 3, 1);
+    sunLight.position.set(90, 50, 20);
     scene.add(sunLight);
 
     const hemisphere = new HemisphereLight(0x88aaff, 0x101320, 0.45);
@@ -62,14 +62,43 @@ export async function bootstrapScene({ canvas, onReady }) {
     earthTexture.colorSpace = SRGBColorSpace;
 
     const globe = new Mesh(
-        new SphereGeometry(1, 128, 128),
+        new SphereGeometry(18, 128, 128),
         new MeshStandardMaterial({ map: earthTexture })
     );
     scene.add(globe);
 
+    const aircraft = await loadAircraft();
+    scene.add(aircraft);
+
+    const trail = new Trail({ scene, maxPoints: 160, minDistance: 0.08 });
+    const playerInput = new TurnInput();
+    const player = new PlayerController({
+        mesh: aircraft,
+        scene,
+        radius: 18.5,
+        speed: 2.5,           // Base/default speed
+        minSpeed: 1.5,        // Minimum speed when decelerating
+        maxSpeed: 4.5,        // Maximum speed when accelerating
+        acceleration: 2.5,    // How fast it speeds up (units/sec²)
+        deceleration: 3.0,    // How fast it slows down (units/sec²)
+        turnSpeed: Math.PI / 3,
+        trail,
+    });
+
+    const followCamera = new FollowCamera(camera, {
+        distance: 0.8,
+        height: 3.5,
+        sideOffset: 0,
+        lookAheadDistance: 0.8,
+        stiffness: 5.5,
+        lookAtOffset: -1.2,
+    });
+    followCamera.setTarget(player.cameraTarget);
+
     onReady?.();
 
     let animationFrameId;
+    const clock = new Clock();
 
     function handleResize() {
         const { clientWidth, clientHeight } = canvas;
@@ -79,8 +108,10 @@ export async function bootstrapScene({ canvas, onReady }) {
     }
 
     function render() {
+        const delta = clock.getDelta();
         animationFrameId = requestAnimationFrame(render);
-        controls.update();
+        player.update(delta, playerInput);
+        followCamera.update(delta);
         renderer.render(scene, camera);
     }
 
@@ -92,11 +123,13 @@ export async function bootstrapScene({ canvas, onReady }) {
         dispose() {
             cancelAnimationFrame(animationFrameId);
             window.removeEventListener('resize', handleResize);
-            controls.dispose();
+            playerInput.dispose();
+            player.dispose();
             renderer.dispose();
             globe.geometry.dispose();
             globe.material.dispose();
             earthTexture.dispose();
+            starfieldTexture.dispose();
         },
     };
 }
